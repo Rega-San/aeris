@@ -37,7 +37,9 @@ Le frontend reste démarré sur http://localhost:3000, le backend sur http://loc
 
 ### CI et publication de la reprise
 
-Le workflow existant est conservé : push de branches hors tags, un job `ubuntu-latest`, `contents: read`, Node 22, `npm ci` et `npm run build` dans `frontend`, contrôles de l’export puis artefact `aeris-frontend-build` durant 90 jours. Aucun déploiement ou build Docker dans la CI. Dépôt public confirmé : [Rega-San/aeris](https://github.com/Rega-San/aeris), branche `main`, GitHub CLI authentifié. La nouvelle exécution et son téléchargement seront consignés après publication.
+Le workflow existant est conservé : push de branches hors tags, un job `ubuntu-latest`, `contents: read`, Node 22, `npm ci` et `npm run build` dans `frontend`, contrôles de l’export puis artefact `aeris-frontend-build` durant 90 jours. Aucun déploiement ou build Docker dans la CI. Dépôt public confirmé : [Rega-San/aeris](https://github.com/Rega-San/aeris), branche `main`, GitHub CLI authentifié.
+
+Commit de validation `64f341e9e762e3c07432a27f52f97168fb49406d` publié après les tests locaux. [Exécution 49538964763](https://github.com/Rega-San/aeris/actions/runs/49538964763) réussie, chaque étape contrôlée avec `gh run view --json conclusion,headSha,url,jobs`. Artefact `aeris-frontend-build`, ID `16880140802`, 403 141 octets compressés, téléchargé avec `gh run download 49538964763 --repo Rega-San/aeris --name aeris-frontend-build --dir .local/ci-artifacts/49538964763`. Les 42 fichiers sont non vides ; HTML d’accueil et 404, JS, CSS et ressources référencées dans les HTML sont présents. L’API annonce une expiration le 15 mars 2027 à 12:22:37 UTC, soit 90 jours. Le téléchargement authentifié confirme l’accès à l’artefact. Seuls README et SUIVI sont modifiés par cette reprise ; aucun fichier source ajouté ou supprimé.
 
 ## Vérification CI — 15 décembre 2026
 

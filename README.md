@@ -408,6 +408,15 @@ Cette CI n’effectue pas de déploiement et ne démarre ni PostgreSQL ni Expres
 
 ### Retrouver le résultat et télécharger l’artefact
 
+**Après réparation :** [exécution réussie 49538964763](https://github.com/Rega-San/aeris/actions/runs/49538964763), commit `64f341e`, sur [Rega-San/aeris](https://github.com/Rega-San/aeris). Toutes les étapes ont réussi. L’artefact `aeris-frontend-build` a été téléchargé et vérifié : 42 fichiers non vides, HTML d’accueil/404, JS, CSS et ressources référencées présents. Taille compressée : 403 141 octets ; expiration annoncée le **15 mars 2027 à 12:22:37 UTC** (90 jours).
+
+```bash
+gh run download 49538964763 --repo Rega-San/aeris \
+  --name aeris-frontend-build --dir .local/ci-artifacts/49538964763
+```
+
+Cette destination contient déjà le téléchargement vérifié sur cette machine ; utiliser un nouveau dossier pour le retélécharger. Les résultats ci-dessous décrivent l’intervention précédente, avant la réparation du serveur de développement et la revalidation complète.
+
 Validation du **15 décembre 2026** : [exécution réussie 49535800381](https://github.com/Rega-San/aeris/actions/runs/49535800381), commit `65fca2c` sur [Rega-San/aeris](https://github.com/Rega-San/aeris). Installation, build Node 22, vérification et publication réussis. L’artefact **aeris-frontend-build** (403 139 octets compressés) a été réellement téléchargé et contrôlé : **42 fichiers non vides**, dont `index.html`, `404.html`, JavaScript/CSS, polices et images dans `_next/static/`, ainsi que les ressources de l’export Next.js. Expiration annoncée : **15 mars 2027 à 12:04:42 UTC**, soit une rétention de 90 jours.
 
 Contrôles locaux : `npm --prefix frontend ci`, `npm --prefix backend ci`, `npm --prefix frontend run build`, `npm run lint`, `npm run typecheck` réussis ; `npm test` : **15/15** ; `AERIS_URL=http://127.0.0.1:3101 npm run test:e2e` : **8/8** avec `PREVIEW_PORT=3101 node scripts/preview.mjs`. Build local sous Node 25.8.1 ; compatibilité Node 22 confirmée par la CI. Deux dépendances transitives corrigées dans le lockfile ; zéro vulnérabilité signalée par npm après réinstallation. Audit Git par motifs sans signature sensible détectée, exclusions et diff vérifiés. Les tests live et Docker/PostgreSQL n’ont pas été relancés ; détails dans [SUIVI.md](SUIVI.md).
