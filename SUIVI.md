@@ -1,5 +1,44 @@
 # Suivi AERIS
 
+## Réparation et revalidation — 15 décembre 2026
+
+### Cause et correction
+
+L’ancien serveur Next.js renvoyait réellement HTTP 500 dans `src/app/globals.css` : `Cannot find module .../frontend/node_modules/@tailwindcss/turbopack/dist/index.js`. Le fichier existait pourtant et un processus Node neuf le résolvait. L’intervention précédente avait exécuté `npm ci` sans arrêter le serveur. Son redémarrage seul a rétabli HTTP 200, avant tout nettoyage : l’erreur de résolution persistait dans l’ancien processus après le remplacement des dépendances, et ne provenait pas du CSS.
+
+Les serveurs AERIS ont ensuite été arrêtés et l’absence d’écoute sur 3000/4000 vérifiée. Les anciens caches `.next`, `frontend/.next` et `frontend/frontend/.next` ont été mis à l’écart dans `.local/recovery-20261215/`, sans effacement de sources ou de données. `npm --prefix frontend ci` et `npm --prefix backend ci` ont réussi, sans modifier les lockfiles, avec zéro vulnérabilité signalée. Aucun changement de version, de design, de fonctionnalité ou d’architecture pendant cette réparation. Environnement : Node 25.8.1, npm 11.11.0, Next.js 16.4.6, Tailwind et son chargeur Turbopack 4.3.3 ; les Dockerfiles et la CI utilisent Node 22.
+
+### Audit des changements
+
+Les « 46 changements » évoqués ne sont plus en attente : le commit précédent `65fca2c` contient exactement 47 chemins, soit 42 fichiers d’un ancien artefact retirés du suivi Git (toujours présents localement), le workflow, `.gitignore`, le lockfile frontend et les deux documents. Le workflow vérifie les fichiers non vides et conserve l’artefact 90 jours ; l’exclusion de l’ancien téléchargement est utile. Le lockfile ne change que `cross-spawn` et `minimatch`, corrections transitives de sécurité déjà publiées ; les versions Next.js/Tailwind ne changent pas. Ces modifications sont conservées. Les manifestes, sources et ressources frontend, sources backend et Compose sont inchangés depuis `d58b42a`. Au début de cette reprise, seuls README et SUIVI étaient modifiés ; leurs ajouts ont été conservés.
+
+### Résultats réellement observés
+
+| Vérification | Résultat de cette reprise |
+| --- | --- |
+| `npm run build` | Backend TypeScript et export statique Next.js réussis |
+| `npm run typecheck` et `npm run lint` | Réussis |
+| `npm test` | 15/15 réussis, aucun test désactivé |
+| `npm run test:e2e` sur 3000 | 8/8 réussis avec les simulations réseau des tests existants |
+| `npm run test:stack` et `npm run test:api` | Santé API/DB, écriture/lecture réelles ; cinq villes HTTP 200, ville inconnue 404, entrées invalides 400 |
+| `npm run test:live` sur 3000 | 2/2 réussis : recherches réelles, prévisions, carte, navigation mobile et absence d’erreur JavaScript bloquante sur le parcours desktop |
+| Vérification visuelle | Captures desktop/mobile inspectées : styles, météo, cinq prévisions et carte affichés ; sources visuelles inchangées. Pas de référence historique pixel à pixel disponible |
+| `docker compose config --quiet` | Réussi |
+| `docker compose up --build -d --wait` | Deux images reconstruites ; frontend, backend et DB healthy |
+| `AERIS_URL=http://localhost:8080 npm run test:api` | Cinq villes et erreurs attendues validées via Nginx |
+| `AERIS_URL=http://localhost:8080 npm run test:e2e` puis `npm run test:live` avec la même variable | 8/8 puis 2/2 réussis sur les nouvelles images |
+| Persistance | `test:stack`, `docker compose restart`, `docker compose up -d --wait`, puis `check-persistence.mjs` sur 8080 : ligne 17 Marseille, date `2026-12-15T12:19:06.056Z`, identique après redémarrage |
+| Nginx et image finale | `nginx -t` réussi ; HTML présent ; Node et `/app/node_modules` absents |
+| Audit Git | Aucun artefact généré interdit suivi ; exclusions actives ; 133 blobs historiques contrôlés par motifs, sans signature sensible détectée ; aucune garantie exhaustive sur les secrets |
+
+Incidents intermédiaires : les premiers tests réels ont échoué avec HTTP 504. Une requête directe vers le géocodage Open-Meteo expirait aussi après 30 secondes ; DNS public et local concordaient. Le fournisseur est ensuite redevenu accessible, et les mêmes tests non modifiés ont réussi en natif et sous Docker. Les installations Docker ont également pris environ cinq minutes. Aucun délai applicatif ni test n’a été modifié pour masquer ces incidents.
+
+Le frontend reste démarré sur http://localhost:3000, le backend sur http://localhost:4000 et la stack Docker sur http://localhost:8080. Le volume PostgreSQL et la base native sont préservés. Les tests ajoutent des recherches dans l’historique.
+
+### CI et publication de la reprise
+
+Le workflow existant est conservé : push de branches hors tags, un job `ubuntu-latest`, `contents: read`, Node 22, `npm ci` et `npm run build` dans `frontend`, contrôles de l’export puis artefact `aeris-frontend-build` durant 90 jours. Aucun déploiement ou build Docker dans la CI. Dépôt public confirmé : [Rega-San/aeris](https://github.com/Rega-San/aeris), branche `main`, GitHub CLI authentifié. La nouvelle exécution et son téléchargement seront consignés après publication.
+
 ## Vérification CI — 15 décembre 2026
 
 - Dépôt confirmé : [Rega-San/aeris](https://github.com/Rega-San/aeris), public, branche `main`, GitHub Actions activé ; authentification GitHub CLI opérationnelle. État initial propre.
@@ -10,7 +49,9 @@
 - Export vérifié : 42 fichiers non vides, `index.html`, `404.html`, JavaScript et CSS dans `_next/static/`. Le contrôle utilisé est celui du workflow.
 - `npm run test:e2e` initial bloqué par un serveur Next.js existant (port 3000, réponse HTTP 500). Sans interrompre ce processus, lancement de `PREVIEW_PORT=3101 node scripts/preview.mjs`, puis `AERIS_URL=http://127.0.0.1:3101 npm run test:e2e` : 8/8 réussis sur le build statique, avec réponses réseau simulées par les tests existants. Les tests live et Docker/PostgreSQL n’ont pas été relancés pendant cette intervention.
 - `node scripts/audit-public.mjs` : 128 blobs historiques contrôlés, aucune signature sensible détectée ; fichiers d’environnement, dépendances et builds ignorés. Ce contrôle par motifs ne garantit pas la détection de tout secret. `git diff --check` et diagnostics éditeur sans erreur.
-- Publication et téléchargement du nouvel artefact : à confirmer après le push ; les résultats du 27 novembre ci-dessous sont historiques.
+- Publication : commit `65fca2cef929eb8b4d9d4a5855045cf750325f0f` poussé sur `origin/main`. [Exécution 49535800381](https://github.com/Rega-San/aeris/actions/runs/49535800381) : succès de toutes les étapes sous Node 22, contrôlé avec `gh run watch 49535800381 --repo Rega-San/aeris --exit-status` et `gh run view`.
+- Artefact `aeris-frontend-build`, ID `16875429371`, 403 139 octets compressés, non expiré ; expiration réelle annoncée par l’API : **2027-03-15T12:04:42Z** (90 jours). `gh run download 49535800381 --repo Rega-San/aeris --name aeris-frontend-build --dir .local/ci-artifacts/49535800381` exécuté ; 42 fichiers non vides vérifiés, dont `index.html`, `404.html`, JS/CSS et ressources `_next/static/`. Procédure complète dans le [README](README.md#retrouver-le-résultat-et-télécharger-lartefact).
+- Dépôt public accessible sans authentification par HTTP ; exécution et artefact accessibles avec GitHub CLI authentifié. Aucun changement de design, de fonctionnalité, de backend, PostgreSQL, Docker, Compose ou Nginx. Les résultats du 27 novembre ci-dessous sont historiques.
 
 ## Exercice CI — 27 novembre 2026
 

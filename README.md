@@ -6,6 +6,12 @@ AERIS est une application météo en français : recherche de villes, conditions
 
 ## Démarrage rapide recommandé
 
+**Revalidation du 15 décembre 2026 :** l’erreur Tailwind dans `globals.css` venait d’un serveur Next.js resté actif pendant `npm ci`. Le module existait ; le redémarrage seul a rétabli HTTP 200. Les serveurs ont ensuite été arrêtés, les caches mis à l’écart et les dépendances réinstallées depuis les lockfiles inchangés. Aucun changement des sources, du design ou des versions n’a été nécessaire.
+
+`npm run build`, `npm run typecheck`, `npm run lint` et les 15 tests backend réussissent. Les tests Playwright existants passent sur 3000 et sur Docker/8080 : 8 tests UI et 2 parcours réels dans chaque environnement. Les images Docker ont été reconstruites, les trois services sont sains, Nginx est validé et les données persistent après redémarrage. Les premières requêtes réelles ont subi une indisponibilité transitoire d’Open-Meteo, puis les mêmes tests ont réussi sans modification. Commandes, audit des changements et résultats détaillés dans [SUIVI.md](SUIVI.md#réparation-et-revalidation--15-décembre-2026).
+
+Avant toute future réinstallation, arrêter les serveurs AERIS (`Ctrl+C` dans leurs terminaux), puis exécuter `npm run setup`, `npm run build` et `npm run dev`. Ne pas remplacer les dépendances sous un processus Next.js actif. Le frontend de développement est accessible sur http://localhost:3000 et l’API sur http://localhost:4000 ; Docker sert l’application sur http://localhost:8080.
+
 Installer et démarrer Docker Desktop (Docker Engine avec Compose convient aussi sous Linux). Une connexion Internet est nécessaire pour télécharger les images, les dépendances, la météo et les tuiles de carte. Depuis la racine du dépôt :
 
 ```sh
@@ -401,6 +407,24 @@ Un **artefact** est un résultat de fabrication conservé après l’exécution 
 Cette CI n’effectue pas de déploiement et ne démarre ni PostgreSQL ni Express. Le build n’en a pas besoin. `NEXT_PUBLIC_API_BASE_URL` est vide comme dans Docker : les appels `/api/` restent relatifs à l’origine. L’artefact seul ne fournit pas l’API météo ou l’historique : pour utiliser toute l’application, conserver le proxy Nginx, le backend et PostgreSQL existants. Aucun secret n’est requis par ce workflow ; ses permissions sur le code sont limitées à la lecture.
 
 ### Retrouver le résultat et télécharger l’artefact
+
+Validation du **15 décembre 2026** : [exécution réussie 49535800381](https://github.com/Rega-San/aeris/actions/runs/49535800381), commit `65fca2c` sur [Rega-San/aeris](https://github.com/Rega-San/aeris). Installation, build Node 22, vérification et publication réussis. L’artefact **aeris-frontend-build** (403 139 octets compressés) a été réellement téléchargé et contrôlé : **42 fichiers non vides**, dont `index.html`, `404.html`, JavaScript/CSS, polices et images dans `_next/static/`, ainsi que les ressources de l’export Next.js. Expiration annoncée : **15 mars 2027 à 12:04:42 UTC**, soit une rétention de 90 jours.
+
+Contrôles locaux : `npm --prefix frontend ci`, `npm --prefix backend ci`, `npm --prefix frontend run build`, `npm run lint`, `npm run typecheck` réussis ; `npm test` : **15/15** ; `AERIS_URL=http://127.0.0.1:3101 npm run test:e2e` : **8/8** avec `PREVIEW_PORT=3101 node scripts/preview.mjs`. Build local sous Node 25.8.1 ; compatibilité Node 22 confirmée par la CI. Deux dépendances transitives corrigées dans le lockfile ; zéro vulnérabilité signalée par npm après réinstallation. Audit Git par motifs sans signature sensible détectée, exclusions et diff vérifiés. Les tests live et Docker/PostgreSQL n’ont pas été relancés ; détails dans [SUIVI.md](SUIVI.md).
+
+Téléchargement avec GitHub CLI authentifié, depuis la racine du dépôt :
+
+```bash
+gh run download 49535800381 --repo Rega-San/aeris \
+  --name aeris-frontend-build --dir .local/ci-artifacts/49535800381
+test -s .local/ci-artifacts/49535800381/index.html
+test -s .local/ci-artifacts/49535800381/404.html
+test -n "$(find .local/ci-artifacts/49535800381/_next/static -type f -name '*.js' -print -quit)"
+test -n "$(find .local/ci-artifacts/49535800381/_next/static -type f -name '*.css' -print -quit)"
+test -z "$(find .local/ci-artifacts/49535800381 -type f -empty -print -quit)"
+```
+
+Utiliser un dossier de destination neuf pour un nouveau téléchargement. Le dossier `.local/` est ignoré par Git. Pour une exécution ultérieure, remplacer l’identifiant par celui du run souhaité.
 
 1. Ouvrir [Actions du dépôt AERIS](https://github.com/Rega-San/aeris/actions), puis **CI AERIS**.
 2. Choisir l’exécution correspondant à la branche et au hash du commit envoyé.
