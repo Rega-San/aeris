@@ -43,6 +43,7 @@ jobs:
           test -d out/_next/static
           test -n "$(find out/_next/static -type f -name '*.js' -print -quit)"
           test -n "$(find out/_next/static -type f -name '*.css' -print -quit)"
+          test -z "$(find out -type f -empty -print -quit)"
 
       - name: Publier l’artefact
         uses: actions/upload-artifact@v4
@@ -51,4 +52,4 @@ jobs:
           # Les actions uses résolvent ce chemin depuis la racine du dépôt.
           path: frontend/out/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90

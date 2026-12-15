@@ -1,5 +1,17 @@
 # Suivi AERIS
 
+## Vérification CI — 15 décembre 2026
+
+- Dépôt confirmé : [Rega-San/aeris](https://github.com/Rega-San/aeris), public, branche `main`, GitHub Actions activé ; authentification GitHub CLI opérationnelle. État initial propre.
+- Workflow existant conservé : un job Ubuntu, Node 22, push sur toutes les branches hors tags, permissions `contents: read`, `npm ci` puis `npm run build` dans `frontend/`. Ajout du rejet de tout fichier vide dans l’export ; rétention portée à 90 jours. Aucun déploiement ni build/publication Docker ajouté.
+- [frontend/package-lock.json](frontend/package-lock.json) : corrections transitives ciblées `cross-spawn` 7.0.6 → 7.1.2 et `minimatch` 11.0.9 → 11.0.13. Les manifestes, Next.js et React restent identiques. Deux alertes npm initiales (critique et faible), puis zéro vulnérabilité après correction et réinstallation.
+- Ancien téléchargement `verification-artefact/` retiré du suivi Git avec `git rm -r --cached -- verification-artefact`, sans suppression locale ; exclusion ajoutée au [.gitignore](.gitignore). Aucun historique réécrit.
+- Vérifications locales réelles sous Node 25.8.1/npm 11.11.0 : `npm --prefix frontend ci`, `npm --prefix backend ci`, `npm --prefix frontend run build`, `npm run lint`, `npm run typecheck` réussis ; `npm test` : 15/15. Lockfiles acceptés par `npm ci` ; backend : zéro vulnérabilité.
+- Export vérifié : 42 fichiers non vides, `index.html`, `404.html`, JavaScript et CSS dans `_next/static/`. Le contrôle utilisé est celui du workflow.
+- `npm run test:e2e` initial bloqué par un serveur Next.js existant (port 3000, réponse HTTP 500). Sans interrompre ce processus, lancement de `PREVIEW_PORT=3101 node scripts/preview.mjs`, puis `AERIS_URL=http://127.0.0.1:3101 npm run test:e2e` : 8/8 réussis sur le build statique, avec réponses réseau simulées par les tests existants. Les tests live et Docker/PostgreSQL n’ont pas été relancés pendant cette intervention.
+- `node scripts/audit-public.mjs` : 128 blobs historiques contrôlés, aucune signature sensible détectée ; fichiers d’environnement, dépendances et builds ignorés. Ce contrôle par motifs ne garantit pas la détection de tout secret. `git diff --check` et diagnostics éditeur sans erreur.
+- Publication et téléchargement du nouvel artefact : à confirmer après le push ; les résultats du 27 novembre ci-dessous sont historiques.
+
 ## Exercice CI — 27 novembre 2026
 
 - Analyse : frontend dans `frontend/`, Next.js 16.4.6, React 19.3.0, npm et lockfile dédié ; `next build` produit `frontend/out/` grâce à `output: "export"`. Aucun workflow préexistant. Dépôt `https://github.com/Rega-San/aeris.git`, branche `main`, état initial propre.

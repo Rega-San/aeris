@@ -393,8 +393,8 @@ Une **pipeline CI** (intégration continue) est une suite de vérifications auto
 2. Installer Node.js 22 avec `actions/setup-node`, comme dans le Dockerfile frontend. Le cache npm utilise le lockfile du frontend.
 3. Exécuter `npm ci` dans `frontend/` pour installer les versions verrouillées.
 4. Exécuter `npm run build` dans ce même dossier : Next.js 16.4.6 utilise la configuration existante `output: "export"`.
-5. Vérifier `out/index.html`, `out/404.html` et la présence de JavaScript et de CSS dans `out/_next/static/`. Une absence fait échouer le job.
-6. Publier **`aeris-frontend-build`** avec `actions/upload-artifact`, en prenant le contenu de `frontend/out/`. L’artefact est conservé **14 jours** ; une nouvelle exécution possède son propre artefact.
+5. Vérifier `out/index.html`, `out/404.html` et la présence de JavaScript et de CSS dans `out/_next/static/`, puis rejeter tout fichier vide dans l’export. Une absence ou un fichier vide fait échouer le job.
+6. Publier **`aeris-frontend-build`** avec `actions/upload-artifact`, en prenant le contenu de `frontend/out/`. La conservation demandée est de **90 jours**, dans les limites autorisées par les paramètres GitHub ; une nouvelle exécution possède son propre artefact.
 
 Un **artefact** est un résultat de fabrication conservé après l’exécution : ici les fichiers HTML, CSS, JavaScript et ressources statiques, téléchargeables en ZIP. Les caches `.next/` et le fichier généré `frontend/frontend/.next/build/package.json` ne définissent pas le projet à compiler. Le vrai manifeste est [frontend/package.json](frontend/package.json), accompagné de son lockfile npm. Le package racine orchestre aussi le backend : la CI cible donc explicitement le frontend.
 

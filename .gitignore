@@ -8,6 +8,7 @@
 **/*.tsbuildinfo
 # Local data, backups and secrets
 .local/
+verification-artefact/
 .env
 .env.*
 **/.env
